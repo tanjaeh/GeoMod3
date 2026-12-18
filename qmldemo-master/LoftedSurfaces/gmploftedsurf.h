@@ -9,6 +9,9 @@
 #include "../../gmlib-master/modules/parametrics/gmpsurf.h"
 #include "../../gmlib-master/modules/parametrics/evaluators/gmerbsevaluator.h"
 
+#include <vector>
+#include <numeric>
+
 //#include "subpatch.h"
 
 template <typename T>
@@ -16,7 +19,7 @@ class PLoftedSurf : public GMlib::PSurf<T,3>{
 GM_SCENEOBJECT(PLoftedSurf)
 
 public:
-    PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int sample, bool closedV = false, bool blend = false);
+    PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int sample, bool closedV = false, bool blend = false, int num_samples_Vvalues = 5);
     PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, std::vector<T> Vvalues); //Constructor only used to create sub surfaces of lofted type.
     PLoftedSurf(const PLoftedSurf<T>& copy );
     virtual ~PLoftedSurf();
@@ -28,25 +31,34 @@ public:
     void showControlSubSurf();
     void edit(GMlib::SceneObject *lp) override;
 
+    T getEndPV()   const override;
+    T getEndPU()   const override;
+
+    // T getDiagonalInBox() const;
+
 protected:
     // Virtual function from PSurf that has to be implemented locally
     void eval(T u, T v, int d1, int d2, bool lu = true, bool lv = true ) const override;
     T getStartPU() const override;
-    T getEndPU()   const override;
+
     T getStartPV() const override;
-    T getEndPV()   const override;
+
     T getLagrangePolynom(int i, T t, int k, int d) const;
     T getDLagrangePolynom(int i, T t, int d) const; // Derevatives of lagrange polynom
     std::vector<T> setVvalues() const;
+    std::vector<T> setVvalues2(int num_samples) const;
     GMlib::Point<T,3> getAvgPointOfCurve(GMlib::PCurve<T,3>* curve) const;
+    std::vector<GMlib::Point<T,3>> getNPosOnCurve(GMlib::PCurve<T,3>* curve, int N) const;
+    GMlib::Vector<T,3> evalBothSides(T u, T v, int d1, int d2) const;
+
 
     //Blending related
     void generateSubSurfs();
-    GMlib::Vector<T,3> blend(T t, int i) const;
+    GMlib::Vector<T,4> blend(T t, int i) const;
     T W(int i, T t) const;
     T dW(int i, T t) const;
     GMlib::Vector<T,2> B_polynomial_function(T t) const;
-    GMlib::Vector<T,2> ERBS_function(T t) const;
+    GMlib::Vector<T,3> ERBS_function(T t) const;
     int getIndex(T t) const;
 
 
@@ -75,17 +87,12 @@ public:
 
 
 
-
-
-
-
-
 // Include PSweepSurf class function implementations
 //#include "gmploftedsurf.c"
 
 template <typename T>
 inline
-PLoftedSurf<T>::PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int sample, bool closedV, bool blend){
+PLoftedSurf<T>::PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int sample, bool closedV, bool blend, int num_samples_vValues){
     _curves = curves;
     _blend = blend;
     _closedV = closedV;
@@ -100,7 +107,11 @@ PLoftedSurf<T>::PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int 
         _curves.push_back(_curves[0]);
     }
 
-    _Vvalues = setVvalues(); //Must be at the end, so all the curves are taken into consideration
+    // _Vvalues = setVvalues(); //Must be at the end, so all the curves are taken into consideration
+    // std::cout << _Vvalues << std::endl;
+    // std::cout << num_samples_vValues << std::endl;
+    _Vvalues = setVvalues2(num_samples_vValues);
+    // std::cout << _Vvalues << std::endl;
     if(/*closedV &&*/ !blend){
         _start = _Vvalues[0];
         _end = _Vvalues[_Vvalues.size()-1];
@@ -110,11 +121,38 @@ PLoftedSurf<T>::PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int 
         _end = _Vvalues[_Vvalues.size()-2];
     }
 
-
     if(_blend){
         generateSubSurfs();
+
+        // Sensetivity analysis. Can't be run on closed surface.
+        if(false && !_closedV){
+            T e0 = 0.0;
+            T e1 = 0.0;
+            T e2 = 0.0;
+            for(int i = 0; i < this->_Vvalues.size();i++){
+                auto v = this->_Vvalues[i];
+                if(v != T(0) && v != T(this->_Vvalues[this->_Vvalues.size()-1])){
+                    for(int j = 0; j < sample; j++){
+                        T u = T(j) / sample;
+
+                        GMlib::Vector<T,3> e = this->evalBothSides(u, v, 1, 1);
+                        e0 = std::max(e0, e[0]);
+                        e1 = std::max(e1, e[1]);
+                        e2 = std::max(e2, e[2]);
+
+
+                    }
+                }
+            }
+
+            std::cout << e0 << std::endl;
+            std::cout << e1 << std::endl;
+            std::cout << e2 << std::endl;
+        }
     }
+
 }
+
 
 template <typename T>
 inline
@@ -146,6 +184,11 @@ PLoftedSurf<T>::PLoftedSurf(const PLoftedSurf<T>& copy) : GMlib::PSurf<T,3>(copy
 
 template <typename T>
 PLoftedSurf<T>::~PLoftedSurf() {}
+
+// template <typename T>
+// T getDiagonalInBox(){
+
+// }
 
 
 template<typename T>
@@ -184,6 +227,61 @@ void PLoftedSurf<T>::edit(GMlib::SceneObject* /*lp*/) {
   sample(_sample, _sample);
 }
 
+template<typename T>
+GMlib::Vector<T,3> PLoftedSurf<T>::evalBothSides(T u, T v, int d1, int d2) const{
+    double epsilon = 1e-5;
+    auto nv = v - epsilon;
+    auto pv = v + epsilon;
+
+
+    int ni = getIndex(nv);
+    int pi = getIndex(pv);
+
+    if(pi == ni){
+        std::cout << "Same patch, not evaluating from different starting points" << std::endl;
+        return {T(100e+100), T(100e+100), T(100e+100)};
+    }
+
+    auto nb = blend(v, ni); // [0] = 1-bow, [1] = bow, [2] = dbow derivative of bow, [3] = ddbow double derivative of bow
+    auto pb = blend(v, pi); // [0] = 1-bow, [1] = bow, [2] = dbow derivative of bow, [3] = ddbow double derivative of bow
+
+
+    auto nsubS1 = _subS[ni]->evaluateParent(u, v, d1, d2);
+    auto psubS1 = _subS[pi]->evaluateParent(u, v, d1, d2);
+
+    if(ni == _subS.size()){
+        ni = 0;
+        v -= this->getParDeltaV();
+    }
+
+
+    auto nsubS2 = _subS[ni]->evaluateParent(u, v, d1, d2);
+    auto psubS2 = _subS[pi]->evaluateParent(u, v, d1, d2);
+
+    auto nS = nb[0] * nsubS1[0][0] + nb[1] * nsubS2[0][0];
+    auto nSv = -nb[2] * nsubS1[0][0] + nb[0] * nsubS1[0][1] + nb[2] * nsubS2[0][0] + nb[1] * nsubS2[0][1];
+    auto nSvv = nb[0] * nsubS1[0][2] + nb[1] * nsubS2[0][2] + 2 * nb[2] * nsubS2[0][1] - 2 * nb[2] * nsubS1[0][1] + nb[3] * nsubS2[0][0] - nb[3] * nsubS1[0][0];
+
+    auto pS = pb[0] * psubS1[0][0] + pb[1] * psubS2[0][0];
+    auto pSv = -pb[2] * psubS1[0][0] + pb[0] * psubS1[0][1] + pb[2] * psubS2[0][0] + pb[1] * psubS2[0][1];
+    auto pSvv = pb[0] * psubS1[0][2] + pb[1] * psubS2[0][2] + 2 * pb[2] * psubS2[0][1] - 2 * pb[2] * psubS1[0][1] + pb[3] * psubS2[0][0] - pb[3] * psubS1[0][0];
+
+
+    GMlib::Vector<T,3> S = nS - pS;
+    GMlib::Vector<T,3> Sv = nSv - pSv;
+    GMlib::Vector<T,3> Svv = nSvv - pSvv;
+
+
+    auto absS = S.getLength();
+    auto absSv = Sv.getLength();
+    auto absSvv = Svv.getLength();
+
+
+    GMlib::Vector<T,3> abs = {absS, absSv, absSvv};
+    return abs;
+
+}
+
 
 
 
@@ -191,9 +289,11 @@ template<typename T>
 void PLoftedSurf<T>::eval(T u, T v, int d1, int d2, bool lu = true, bool lv = true ) const{
     this->_p.setDim(d1+1,d2+1);
 
+
+
     if(_blend){
         int i = getIndex(v);
-        auto b = blend(v, i); // [0] = 1-bow, [1] = bow, [2] = dbow derivative of bow
+        auto b = blend(v, i); // [0] = 1-bow, [1] = bow, [2] = dbow derivative of bow, [3] = ddbow double derivative of bow
 
         auto subS1 = _subS[i-1]->evaluateParent(u, v, d1, d2);
 
@@ -287,6 +387,8 @@ GMlib::Point<T,3> PLoftedSurf<T>::getAvgPointOfCurve(GMlib::PCurve<T,3>* curve) 
 }
 
 
+
+
 template <typename T>
 std::vector<T> PLoftedSurf<T>::setVvalues() const{
 //    Need to get avg coordinate of each curve and add all
@@ -313,6 +415,89 @@ std::vector<T> PLoftedSurf<T>::setVvalues() const{
         auto dLength = d.getLength();
         auto Vvalue_i =  dLength + V_values[V_values.size()-1];
         V_values.push_back(Vvalue_i);
+    }
+
+    if(_blend){
+        V_values.push_back(V_values[V_values.size()-1]);
+
+        if(_closedV){
+            V_values[0] = V_values[0] - (V_values[V_values.size()-2] - V_values[V_values.size()-3]); //start - (distance between 2nd last and 3nd last knot)
+            V_values[V_values.size()-1] = V_values[V_values.size()-1] + (V_values[2] - V_values[1]); //end + (distance between 2nd and 3th knot)
+        }
+    }
+
+    return V_values;
+}
+
+template <typename T>
+std::vector<GMlib::Point<T,3>> PLoftedSurf<T>::getNPosOnCurve(GMlib::PCurve<T,3>* curve, int N) const{
+    std::vector<GMlib::Point<T,3>> p_vec;
+
+    GMlib::Point<T,3> p_base = curve->getGlobalPos();
+    GMlib::Point<T,3> p = GMlib::Point<float, 3>(0.0f, 0.0f, 0.0f);
+    for(int i = 0 ; i < N; i++){
+        double step = i / double(N);
+
+        p = p_base + curve->getPosition(step);
+        p_vec.push_back(p);
+    }
+
+    // // GMlib::Point<T,3> p_base = curve->getPos();
+    // // p_vec.push_back(p_base);
+    // double step = 1.0/N;
+
+    // GMlib::Point<T,3> p;
+    // for(double i = 0.0; i <= 1.0; i+=step){
+    //     p = p + curve->getPosition(i);
+
+    //     // p = (p/N) + p_base;
+    //     p_vec.push_back(p + curve->getPos());
+
+    // }
+
+    return p_vec;
+
+}
+
+template <typename T>
+std::vector<T> PLoftedSurf<T>::setVvalues2(int num_samples) const{
+    //    Need to get avg coordinate of each curve and add all
+    //    their distences to a tot length
+
+    //    Then divide each lenght with the tot length to get the "prosent" of each curve
+
+    //    if _blend is true _Vvalues turn into a "knotvector" in v-direction
+    std::vector<T> V_values;
+    V_values.push_back(0);
+
+    if(_blend){
+        V_values.push_back(0);
+    }
+
+    for(int i = 1; i < _curves.size(); i++){
+        auto p_vec = getNPosOnCurve(_curves[i], num_samples);
+        auto p_vec1 = getNPosOnCurve(_curves[i-1], num_samples);
+
+        std::vector<GMlib::Vector<T,3>> d_vec;
+        for(int j = 0; j < p_vec.size(); j++){
+            auto p_i = p_vec[j];
+            auto p_i1 = p_vec1[j];
+
+            GMlib::Vector<T,3> d = p_i-p_i1;
+            d_vec.push_back(d);
+        }
+
+        GMlib::Vector<T,3> sum = GMlib::Vector<T,3>(0.0f, 0.0f, 0.0f);
+        for(int j = 0; j < d_vec.size(); j++){
+            sum += d_vec[j];
+        }
+
+        sum /= num_samples;
+
+        auto dLength = sum.getLength();
+        auto Vvalue_i =  dLength + V_values[V_values.size()-1];
+        V_values.push_back(Vvalue_i);
+
     }
 
     if(_blend){
@@ -404,17 +589,18 @@ void PLoftedSurf<T>::generateSubSurfs(){
 
 
 template <typename T>
-GMlib::Vector<T,3> PLoftedSurf<T>::blend(T t, int i) const{
+GMlib::Vector<T,4> PLoftedSurf<T>::blend(T t, int i) const{
     // GMlib::Vector<T,2> Bow1 = B_polynomial_function(W(i, t));
     // GMlib::Vector<T,2> Bodw1 = B_polynomial_function(dW(i, t));
 
     _evaluator->set(_Vvalues[i], _Vvalues[i+1] - _Vvalues[i]);
     // _evaluator->set(dW(i, t), dW(i+1, t) - dW(i, t));
 
-    GMlib::Vector<T,2> Bow1 = ERBS_function(t);
-    GMlib::Vector<T,2> Bodw1 = ERBS_function(t);
+    GMlib::Vector<T,3> Bow1 = ERBS_function(t);
+    // GMlib::Vector<T,2> Bodw1 = ERBS_function(t);
 
-    return GMlib::Vector<T,3>(1 - Bow1[0], Bow1[0], Bow1[1] + Bodw1[0]);
+    // return GMlib::Vector<T,3>(1 - Bow1[0], Bow1[0], Bow1[1] + Bodw1[0]);
+    return GMlib::Vector<T,4>(1 - Bow1[0], Bow1[0], Bow1[1], Bow1[2]);
 }
 
 template <typename T>
@@ -423,12 +609,12 @@ GMlib::Vector<T,2> PLoftedSurf<T>::B_polynomial_function(T t) const {
 }
 
 template <typename T>
-GMlib::Vector<T,2> PLoftedSurf<T>::ERBS_function(T t) const {
+GMlib::Vector<T,3> PLoftedSurf<T>::ERBS_function(T t) const {
     auto value = _evaluator->getScale1();
 
     auto test1 = (*_evaluator)(t);
 
-    return GMlib::Vector<T,2>(test1, _evaluator->getDer1());
+    return GMlib::Vector<T,3>(test1, _evaluator->getDer1(), _evaluator->getDer2());
 }
 
 template <typename T>

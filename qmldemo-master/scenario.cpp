@@ -6,6 +6,7 @@
 #include"LoftedSurfaces/gmploftedsurf.h"
 #include"LoftedSurfaces/astroidCurve.h"
 #include"../../gmlib-master/modules/parametrics/curves/gmpbeziercurve.h"
+#include"../../gmlib-master/modules/parametrics/curves/gmpsurfcurve.h"
 #include"../../gmlib-master/modules/parametrics/curves/gmpcircle.h"
 #include "../../gmlib-master/modules/parametrics/visualizers/gmpsurfnormalsvisualizer.h"
 #include "../../gmlib-master/modules/parametrics/visualizers/gmpsurfderivativesvisualizer.h"
@@ -74,19 +75,22 @@ void Scenario::initializeScenario() {
 bool bezierCurves = false;
 bool circleCurves = false;
 bool mix = false;
-bool vClosedBezier = true;
+bool vClosedBezier = false;
 bool longsurf = false;
 bool astroid_cir = false;
 bool closed_closed = false;
-bool complex_surf = false;
+bool complex_surf = true;
 
-bool V_closed = true;
+bool V_closed = false;
 bool blending = true;
-bool showSubSurf = false;
-bool showCurves = false;
+bool showSubSurf = true;
+bool showCurves = true;
 bool affine_trans = false;
 bool extra_surf = false;
-bool default_vizu = false;
+bool default_vizu = true;
+bool sens_test = false;
+bool runge_test = false;
+bool control_point_test = false;
 
 
 // Insert a light
@@ -113,7 +117,134 @@ this->scene()->insertLight( light, false ); //true, the light can be seen as an 
 
 // Lofted base curves
 std::vector<GMlib::PCurve<float, 3>*> loftedBaseCurves(4);
+// if(bezierCurves){
+//     std::vector<GMlib::DVector<GMlib::Vector<float,3>>> control_curve_vec;
+//     std::vector<float> translate_vec;
 
+//     //  Lofted
+//     GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve1(5);
+//     controlPointsCurve1[0] = GMlib::Vector<float,3>(0, 0, 0);
+//     controlPointsCurve1[1] = GMlib::Vector<float,3>(3, 0, 1);
+//     controlPointsCurve1[2] = GMlib::Vector<float,3>(1, 0, 3);
+//     controlPointsCurve1[3] = GMlib::Vector<float,3>(3, 0, 5);
+//     controlPointsCurve1[4] = GMlib::Vector<float,3>(0, 0, 6);
+
+//     control_curve_vec.push_back(controlPointsCurve1);
+//     translate_vec.push_back(0.0f);
+
+
+//     GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve2(5);
+//     controlPointsCurve2[0] = GMlib::Vector<float,3>(-1, 0, -4);
+//     controlPointsCurve2[1] = GMlib::Vector<float,3>(6, 0, 1);
+//     controlPointsCurve2[2] = GMlib::Vector<float,3>(5, 0, 3);
+//     controlPointsCurve2[3] = GMlib::Vector<float,3>(7, 0, 5);
+//     controlPointsCurve2[4] = GMlib::Vector<float,3>(3, 0, 6);
+
+//     control_curve_vec.push_back(controlPointsCurve2);
+//     translate_vec.push_back(3.0f);
+
+
+//     GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve3(5);
+//     controlPointsCurve3[0] = GMlib::Vector<float,3>(-3, 0, 1);
+//     controlPointsCurve3[1] = GMlib::Vector<float,3>(5, -2, 2);
+//     controlPointsCurve3[2] = GMlib::Vector<float,3>(2, 0, 3);
+//     controlPointsCurve3[3] = GMlib::Vector<float,3>(4, 0, 4);
+//     controlPointsCurve3[4] = GMlib::Vector<float,3>(3, -2, 8);
+
+//     control_curve_vec.push_back(controlPointsCurve3);
+//     translate_vec.push_back(8.0f);
+
+
+//     GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve4(5);
+//     controlPointsCurve4[0] = GMlib::Vector<float,3>(-2, 0, -2);
+//     controlPointsCurve4[1] = GMlib::Vector<float,3>(0, 0, -2);
+//     controlPointsCurve4[2] = GMlib::Vector<float,3>(2, 2, 2);
+//     controlPointsCurve4[3] = GMlib::Vector<float,3>(4, 2, 2);
+//     controlPointsCurve4[4] = GMlib::Vector<float,3>(4, -2, 4);
+
+//     control_curve_vec.push_back(controlPointsCurve4);
+//     translate_vec.push_back(10.0f);
+
+//     GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve5(5);
+//     controlPointsCurve4[0] = GMlib::Vector<float,3>(-2, 0, -2);
+//     controlPointsCurve4[1] = GMlib::Vector<float,3>(0, 0, -2);
+//     controlPointsCurve4[2] = GMlib::Vector<float,3>(2, 2, 2);
+//     controlPointsCurve4[3] = GMlib::Vector<float,3>(4, 2, 2);
+//     controlPointsCurve4[4] = GMlib::Vector<float,3>(4, -2, 4);
+
+//     control_curve_vec.push_back(controlPointsCurve5);
+//     translate_vec.push_back(12.0f);
+
+
+//     for(int i = 0 ; i < control_curve_vec.size(); i++){
+//         auto points_curve = control_curve_vec[i];
+//         auto bezier = new GMlib::PBezierCurve<float>(points_curve);
+//         bezier->translate(GMlib::Vector<float,3>(0.0f, translate_vec[i], 0.0f));
+//         bezier->toggleDefaultVisualizer();
+
+//         bezier->sample(60,0);
+
+//         if(showCurves){
+//             this->scene()->insert(bezier);
+//         }
+
+//         if(i<4){
+//             loftedBaseCurves[i] = bezier;
+//         }
+//         else{
+//             loftedBaseCurves.push_back(bezier);
+//         }
+
+//     }
+
+    // //  Lofted test
+    // auto bezier1 = new GMlib::PBezierCurve<float>(controlPointsCurve1);
+    // bezier1->toggleDefaultVisualizer();
+
+    // bezier1->sample(60,0);
+
+
+    // auto bezier2 = new GMlib::PBezierCurve<float>(controlPointsCurve2);
+    // bezier2->translate(GMlib::Vector<float,3>(0.0f, 3.0f, 0.0f));
+    // bezier2->toggleDefaultVisualizer();
+    // bezier2->sample(60,0);
+
+
+    // auto bezier3 = new GMlib::PBezierCurve<float>(controlPointsCurve3);
+    // bezier3->translate(GMlib::Vector<float,3>(0.0f, 8.0f, 0.0f));
+    // bezier3->toggleDefaultVisualizer();
+    // bezier3->sample(60,0);
+
+
+    // auto bezier4 = new GMlib::PBezierCurve<float>(controlPointsCurve4);
+    // bezier4->translate(GMlib::Vector<float,3>(0.0f, 10.0f, 0.0f));
+    // bezier4->toggleDefaultVisualizer();
+    // bezier4->sample(60,0);
+
+    // auto bezier5 = new GMlib::PBezierCurve<float>(controlPointsCurve4);
+    // bezier4->translate(GMlib::Vector<float,3>(0.0f, 0.0f, 0.0f));
+    // bezier4->toggleDefaultVisualizer();
+    // bezier4->sample(60,0);
+
+
+    // if(showCurves){
+    //     this->scene()->insert(bezier1);
+    //     this->scene()->insert(bezier2);
+    //     this->scene()->insert(bezier3);
+    //     this->scene()->insert(bezier4);
+    //     this->scene()->insert(bezier5);
+    // }
+
+
+
+    // loftedBaseCurves[0] = bezier1;
+    // loftedBaseCurves[1] = bezier2;
+    // loftedBaseCurves[2] = bezier3;
+    // loftedBaseCurves[3] = bezier4;
+    // loftedBaseCurves[4] = bezier4;
+
+
+// }
 if(bezierCurves){
     //  Lofted
       GMlib::DVector<GMlib::Vector<float,3>> controlPointsCurve1(5);
@@ -758,25 +889,264 @@ auto n_viz = new GMlib::PSurfNormalsVisualizer<float,3>();
 auto d_viz = new GMlib::PSurfDerivativesVisualizer<float,3>(0,1);
 
 int sample = 100;
-auto loftedsurf = new PLoftedSurf<float>(loftedBaseCurves, sample, V_closed, blending);
+int num_samples_vValues = 20;
+auto loftedsurf = new PLoftedSurf<float>(loftedBaseCurves, sample, V_closed, blending, num_samples_vValues);
 
-if(/*showSubSurf||*/default_vizu){
-   loftedsurf->toggleDefaultVisualizer();
+
+//Different test on surface
+if(sens_test){
+    auto loftedsurf_Ref5000 = new PLoftedSurf<float>(loftedBaseCurves, sample, V_closed, blending, 5000);
+
+    // Test different amount of samples for finding the Vvalues. Default = 5
+    std::vector<int> vec_num_samples_vValues = {5,10,20,50,100};
+    for(int i = 0; i < vec_num_samples_vValues.size();i++){
+        num_samples_vValues = vec_num_samples_vValues[i];
+
+        auto loftedsurf = new PLoftedSurf<float>(loftedBaseCurves, sample, V_closed, blending, num_samples_vValues);
+        float max_distance = 0;
+        int samples = 1000;
+        float max_0 = 0, max_1 = 0, max_2 = 0;
+        float min_0 = 0, min_1 = 0, min_2 = 0;
+
+        for(int i = 0 ; i < samples; i++){
+            float u = float(i)/samples * loftedsurf_Ref5000->getEndPU();
+
+            for(int j = 0 ; j < samples ; j++){
+                float v = float(j)/samples * loftedsurf_Ref5000->getEndPV();
+
+                GMlib::Point<float,3> ref_point = loftedsurf_Ref5000->getPosition(u, v);
+                max_0 = std::max(max_0, ref_point[0]);
+                max_1 = std::max(max_1, ref_point[1]);
+                max_2 = std::max(max_2, ref_point[2]);
+
+                min_0 = std::min(min_0, ref_point[0]);
+                min_1 = std::min(min_1, ref_point[1]);
+                min_2 = std::min(min_2, ref_point[2]);
+
+                auto point = loftedsurf->getPosition(u, v);
+
+                GMlib::Vector<float,3> d_vec = point - ref_point;
+                auto d = d_vec.getLength();
+
+                max_distance = std::max(max_distance, d);
+            }
+        }
+        GMlib::Vector<float,3> diagonal_vec = GMlib::Point<float,3>(min_0, min_1, min_2) - GMlib::Point<float,3>(max_0, max_1, max_2);
+        auto diagonal = diagonal_vec.getLength();
+        auto E_sens = max_distance / diagonal;
+
+        std::cout << num_samples_vValues << std::endl;
+        std::cout << "E_sense" << std::endl;
+        std::cout << E_sens << std::endl;
+        std::cout << "E_sense * 100" << std::endl;
+        std::cout << E_sens * 100.0 << std::endl;
+        std::cout << "Max distannce mm" << std::endl;
+        std::cout << max_distance << std::endl;
+    }
+
+}
+
+if(control_point_test){
+    // int num = loftedBaseCurves.size();
+    int num = 8;
+    int step = num - 1;
+    std::vector<int> number_of_curves_vec = {num, step + num, 2 * step + num, 3 * step + num, 4 * step + num};
+    // std::vector<int> number_of_curves_vec = {9};
+    auto last_v = loftedsurf->getEndPV();
+
+    for(int i = 0 ; i < number_of_curves_vec.size(); i++){
+        auto num_curves = number_of_curves_vec[i];
+
+        std::vector<GMlib::PCurve<float, 3>*> base_curves;
+
+        std::cout << "Number of curves " << num_curves << std::endl;
+        // std::cout << " " << std::endl;
+
+        for(int j = 0; j < num_curves+1; j++){
+            auto v = float(j) / num_curves * last_v;
+
+
+            const GMlib::Point<float,2> p1 = GMlib::Point<float,2>(0.0f, v);
+            const GMlib::Point<float,2> p2 = GMlib::Point<float,2>(1.0f, v);
+            auto curve = new GMlib::PSurfCurve<float>(loftedsurf,p1,p2);
+
+            int sample_points_on_curve = 19;
+
+            for(int k = 0 ; k < sample_points_on_curve + 1 ; k++){
+                float t = float(k) / sample_points_on_curve;
+
+                GMlib::Point<float,3> curve_point = curve->getPosition(t);
+
+                // std::cout << "{" << curve_point[0] << "," << curve_point[1] << "," << curve_point[2] << "}" << std::endl;
+            }
+
+
+            base_curves.push_back(curve);
+
+            curve->toggleDefaultVisualizer();
+            curve->sample(60,0);
+            this->scene()->insert(curve);
+
+        }
+        auto testLoftedSurf = new PLoftedSurf<float>(base_curves, sample, V_closed, true, num_samples_vValues);
+
+
+        if(true){
+            testLoftedSurf->toggleDefaultVisualizer();
+            // testLoftedSurf->insertVisualizer(new PSurfZebraVisualizer<float, 3>());
+            // testLoftedSurf->insertVisualizer(n_viz);
+            // testLoftedSurf->insertVisualizer(d_viz);
+
+            testLoftedSurf->sample(sample,sample,1,1);
+            this->scene()->insert(testLoftedSurf);
+
+        }
+
+        // int samples_u = testLoftedSurf->getSamplesU();
+        // int samples_v = testLoftedSurf->get();
+        int num_sub_surf = testLoftedSurf->_subS.size();
+
+        std::cout << "Number of sub-surfaces: " << num_sub_surf << std::endl;
+        // std::cout << "Samples V: " << samples_v << std::endl;
+
+
+
+        std::cout << " " << std::endl;
+        // std::cout << " " << std::endl;
+        // std::cout << " " << std::endl;
+    }
+
+}
+
+
+
+if(runge_test){
+    // int num = loftedBaseCurves.size();
+    int num = 8;
+    int step = num - 1;
+    std::vector<int> number_of_curves_vec = {num, step + num, 2 * step + num, 3 * step + num, 4 * step + num, 100};
+    // std::vector<int> number_of_curves_vec = {9};
+    auto last_v = loftedsurf->getEndPV();
+
+    for(int i = 0 ; i < number_of_curves_vec.size(); i++){
+        auto num_curves = number_of_curves_vec[i];
+
+        std::vector<GMlib::PCurve<float, 3>*> base_curves;
+
+        for(int j = 0; j < num_curves+1; j++){
+            auto v = float(j) / num_curves * last_v;
+
+
+            const GMlib::Point<float,2> p1 = GMlib::Point<float,2>(0.0f, v);
+            const GMlib::Point<float,2> p2 = GMlib::Point<float,2>(1.0f, v);
+            auto curve = new GMlib::PSurfCurve<float>(loftedsurf,p1,p2);
+
+            base_curves.push_back(curve);
+
+            curve->toggleDefaultVisualizer();
+            curve->sample(60,0);
+            this->scene()->insert(curve);
+
+        }
+        auto testLoftedSurf = new PLoftedSurf<float>(base_curves, sample, V_closed, true, num_samples_vValues);
+        auto testRungeSurf = new PLoftedSurf<float>(base_curves, sample, V_closed, false, num_samples_vValues);
+
+        if(true){
+            testLoftedSurf->toggleDefaultVisualizer();
+            // testLoftedSurf->insertVisualizer(new PSurfZebraVisualizer<float, 3>());
+            // testLoftedSurf->insertVisualizer(n_viz);
+            // testLoftedSurf->insertVisualizer(d_viz);
+
+            testLoftedSurf->sample(sample,sample,1,1);
+            this->scene()->insert(testLoftedSurf);
+
+        }
+        else{
+            testRungeSurf->toggleDefaultVisualizer();
+            // testRungeSurf->insertVisualizer(new PSurfZebraVisualizer<float, 3>());
+            testRungeSurf->sample(sample,sample,1,1);
+            this->scene()->insert(testRungeSurf);
+        }
+
+        float max_distance_runge = 0;
+        float max_distance_reloft = 0;
+        int samples = 1000;
+        float max_0 = 0, max_1 = 0, max_2 = 0;
+        float min_0 = 1000, min_1 = 1000, min_2 = 1000;
+        for(int i = 0 ; i < samples; i++){
+            float u = float(i)/samples * loftedsurf->getEndPU();
+
+            for(int j = 0 ; j < samples ; j++){
+                float v = float(j)/samples * loftedsurf->getEndPV();
+
+                GMlib::Point<float,3> ref_point = loftedsurf->getPosition(u, v);
+                GMlib::Point<float,3> runge_point = testRungeSurf->getPosition(u, v);
+                GMlib::Point<float,3> reloft_point = testLoftedSurf->getPosition(u, v);
+
+                GMlib::Vector<float,3> d_runge_vec = runge_point - ref_point;
+                GMlib::Vector<float,3> d_reloft_vec = reloft_point - ref_point;
+                auto d_runge = d_runge_vec.getLength();
+                auto d_reloft = d_reloft_vec.getLength();
+
+                max_0 = std::max(max_0, ref_point[0]);
+                max_1 = std::max(max_1, ref_point[1]);
+                max_2 = std::max(max_2, ref_point[2]);
+
+                min_0 = std::min(min_0, ref_point[0]);
+                min_1 = std::min(min_1, ref_point[1]);
+                min_2 = std::min(min_2, ref_point[2]);
+
+
+                max_distance_runge = std::max(max_distance_runge, d_runge);
+                max_distance_reloft = std::max(max_distance_reloft, d_reloft);
+            }
+        }
+        GMlib::Vector<float,3> diagonal_vec = GMlib::Point<float,3>(min_0, min_1, min_2) - GMlib::Point<float,3>(max_0, max_1, max_2);
+        auto diagonal = diagonal_vec.getLength();
+        auto E_runge = max_distance_runge / diagonal;
+        auto E_reloft = max_distance_reloft / diagonal;
+
+        std::cout << "Number of curves " << num_curves << std::endl;
+        std::cout << "L_ref " << diagonal << std::endl;
+        std::cout << " " << std::endl;
+
+
+        // std::cout << "Number of curves" << std::endl;
+        // std::cout << num_curves << std::endl;
+        // std::cout << "E_runge" << std::endl;
+        // std::cout << E_runge << std::endl;
+        // std::cout << "Max distannce runge" << std::endl;
+        // std::cout << max_distance_runge << std::endl;
+        // std::cout << "E_reloft" << std::endl;
+        // std::cout << E_reloft << std::endl;
+        // std::cout << "Max distannce reloft" << std::endl;
+        // std::cout << max_distance_reloft << std::endl;
+        // std::cout << " " << std::endl;
+
+    }
+
 }
 else{
-    loftedsurf->insertVisualizer(new PSurfZebraVisualizer<float, 3>());
-    // loftedsurf->insertVisualizer(new PSurfCurvatureVisualizer<float, 3>());
-    // loftedsurf->insertVisualizer(new GMlib::PSurfContoursVisualizer<float, 3>());
+    if(/*showSubSurf||*/default_vizu){
+        loftedsurf->toggleDefaultVisualizer();
+    }
+    else{
+        loftedsurf->insertVisualizer(new PSurfZebraVisualizer<float, 3>());
+        // loftedsurf->insertVisualizer(new PSurfCurvatureVisualizer<float, 3>());
+        // loftedsurf->insertVisualizer(new GMlib::PSurfContoursVisualizer<float, 3>());
+    }
+    //
+    // loftedsurf->insertVisualizer(new GMlib::PSurfZebraVisualizerTEST<float, 3>());
+    // loftedsurf->insertVisualizer(new GMlib::PSurfNormalsVisualizer<float, 3>());
+    // loftedsurf->insertVisualizer(n_viz);
+    loftedsurf->sample(sample,sample,1,1);
+    if(affine_trans){
+        loftedsurf->showControlSubSurf(); //On to be able to apply affine transformation
+    }
+    this->scene()->insert(loftedsurf);
 }
-//
-// loftedsurf->insertVisualizer(new GMlib::PSurfZebraVisualizerTEST<float, 3>());
-// loftedsurf->insertVisualizer(new GMlib::PSurfNormalsVisualizer<float, 3>());
-//loftedsurf->insertVisualizer(n_viz);
-loftedsurf->sample(sample,sample,1,1);
- if(affine_trans){
-    loftedsurf->showControlSubSurf(); //On to be able to apply affine transformation
- }
-this->scene()->insert(loftedsurf);
+
+
 
  if(extra_surf){
     auto extrasurf = new PLoftedSurf<float>(loftedBaseCurves, sample, V_closed, blending);
@@ -822,7 +1192,9 @@ if(showSubSurf){
         loftedsurf->_subS[i]->sample(sample,sample,1,1);
         loftedsurf->_subS[i]->showSelectors();
          if(!affine_trans){
-             loftedsurf->_subS[i]->translate(GMlib::Vector<float,3>(0.0f, 14.0f * std::pow(-1,i), 0.0f));
+             // loftedsurf->_subS[i]->translate(GMlib::Vector<float,3>(0.0f, 10.0f * std::pow(-1,i), 0.0f));
+             loftedsurf->_subS[i]->translate(GMlib::Vector<float,3>(0.0f, 0.0f, 24.0f * std::pow(-1,i)));
+             // loftedsurf->_subS[i]->translate(GMlib::Vector<float,3>(10.0f * std::pow(-1,i), 0.0f, 0.0f));
          }
         this->scene()->insert(loftedsurf->_subS[i]);
     }

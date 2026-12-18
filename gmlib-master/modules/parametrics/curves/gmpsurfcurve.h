@@ -49,7 +49,7 @@ namespace GMlib {
 
     void                togglePlot();
      void               resample( DVector< DVector< Vector<T, 3> > >& p,
-                                      int m, int d, T start, T end ) override;
+                                      int m, int d, T start, T end );
 
 
     //****************************************
