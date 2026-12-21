@@ -125,7 +125,7 @@ PLoftedSurf<T>::PLoftedSurf(const std::vector<GMlib::PCurve<T,3>*>& curves, int 
         generateSubSurfs();
 
         // Sensetivity analysis. Can't be run on closed surface.
-        if(false && !_closedV){
+        if(true && !_closedV){
             T e0 = 0.0;
             T e1 = 0.0;
             T e2 = 0.0;
@@ -275,6 +275,10 @@ GMlib::Vector<T,3> PLoftedSurf<T>::evalBothSides(T u, T v, int d1, int d2) const
     auto absS = S.getLength();
     auto absSv = Sv.getLength();
     auto absSvv = Svv.getLength();
+
+    if(absS != 0.0){
+        std::cout << absS << std::endl;
+    }
 
 
     GMlib::Vector<T,3> abs = {absS, absSv, absSvv};
